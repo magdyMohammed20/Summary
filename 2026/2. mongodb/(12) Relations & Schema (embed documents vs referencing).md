@@ -75,3 +75,68 @@
 ==> Data Growth Frequency (embeded documents): number of related data stored as embeded document shouldn't grow idefinitely over a period
 ==> closeness of relations (embeded documents) : is it always required to fetch the related data with the parent data
 ==> Frequency of Read/Write : is the related data stored as embeded documents is read or updated more frequently, use reference approach
+
+------------------------------------------------- Gaps ---------------------------------------------------------
+
+--- GAP FILL: Full Picture ---
+
+(8) Relationship Cardinalities
+------------------------------
+| Relationship | Description | Example | Recommended Approach |
+|---|---|---|---|
+| One-to-One | One document relates to one document | User <-> Profile | Embed if always accessed together, else reference |
+| One-to-Many | One document has many related documents | User <-> Posts/Orders | Embed if small/few & always needed. Reference if many/growing |
+| Many-to-Many | Many docs relate to many docs | Students <-> Courses | Usually reference with arrays of ObjectIds |
+
+(9) $lookup - SQL-like Joins in MongoDB
+----------------------------------------
+==> $lookup performs left outer join between collections
+==> Available in Aggregation Pipeline
+
+==> Example: Get users with their orders
+    db.users.aggregate([
+      {
+        $lookup: {
+          from: "orders",        // collection to join
+          localField: "_id",     // field from users
+          foreignField: "userId",// field from orders
+          as: "orders"           // output array field
+        }
+      }
+    ])
+
+==> Result: Each user document gets an "orders" array with matching order documents
+
+(10) Normalization vs Denormalization
+--------------------------------------
+| Concept | Definition | Pros | Cons |
+|---|---|---|---|
+| Normalization | Split data into multiple collections (like SQL) | Less duplication, easier updates | More queries, needs $lookup/joins |
+| Denormalization | Duplicate/embed related data together | Faster reads, single query | Data duplication, harder to keep in sync |
+
+==> MongoDB favors denormalization for read performance, but don't overdo it
+
+(11) Referencing with ObjectId
+------------------------------
+==> Store references as ObjectIds
+
+==> Example:
+    // users collection
+    { _id: ObjectId("..."), name: "Magdy" }
+    
+    // orders collection
+    { _id: ObjectId("..."), userId: ObjectId("..."), total: 500, items: [...] }
+
+==> Benefits: lean documents, no duplication, easier to update shared data
+==> In Mongoose, you can use .populate() to mimic joins
+
+(12) Hybrid Approach (Recommended in Practice)
+----------------------------------------------
+==> Best solution is often a mix
+
+==> Examples:
+    • Embed: User's address, profile settings (always needed with user)
+    • Reference: Orders, reviews, posts (can grow large, accessed separately)
+    • Embed summary, reference details: Store product name/price in order items (snapshot) to avoid breaking history if product changes
+
+==> Rule of thumb: If related data is small, stable, and always fetched together -> Embed. If large, changes often, or queried independently -> Reference.

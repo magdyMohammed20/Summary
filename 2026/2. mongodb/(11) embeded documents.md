@@ -67,3 +67,55 @@ EX
 (4) Access Nested documents
 -----------------------------
 ==> db.candidates.findOne({name: "Omar Khaled"}).experience
+
+------------------------------------------------- Gaps ---------------------------------------------------------
+
+--- GAP FILL: Full Picture ---
+
+(5) Updating Embedded Documents
+-------------------------------
+==> Update nested field using dot notation
+    db.candidates.updateOne(
+      { name: "Ahmed Ali" },
+      { $set: { "address.city": "Jeddah" } }
+    )
+
+==> Add field to embedded object
+    db.candidates.updateOne(
+      { name: "Sara Hassan" },
+      { $set: { "address.zip": "12345" } }
+    )
+
+==> Remove nested field
+    db.candidates.updateOne(
+      { name: "Ahmed Ali" },
+      { $unset: { "address.zip": "" } }
+    )
+
+(6) Querying Arrays of Embedded Documents with $elemMatch
+----------------------------------------------------------
+==> Find candidates who worked at Careem AS Frontend Lead (same experience entry)
+    db.candidates.find({
+      experience: {
+        $elemMatch: { company: "Careem", role: "Frontend Lead" }
+      }
+    })
+
+==> Without $elemMatch, this would match if company matches in one entry and role in another (wrong!)
+
+(7) Document Size Awareness
+----------------------------
+==> Always consider 16MB limit
+==> Watch for: unbounded arrays, storing large binary/text, deeply nested growing structures
+==> Tips:
+    • Avoid growing arrays indefinitely (use referencing for logs/comments)
+    • Don't embed large files - use GridFS or external storage
+    • Periodically estimate document size in testing
+    • If data is accessed independently, consider referencing
+
+(8) Accessing in Application Code
+---------------------------------
+==> Unlike SQL JOINs, MongoDB returns nested objects as-is
+==> No automatic joins - you get exactly what's stored
+==> In Node.js/Mongoose, embedded docs become nested JS objects
+==> If you need related data from other collections, you must query separately or use $lookup

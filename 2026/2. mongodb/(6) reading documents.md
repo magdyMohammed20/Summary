@@ -35,3 +35,56 @@
 ==> EX: db.users.find({gender:'male'} , {gender:false}) // find record that have gender male and exclude the gender field from search result
 ==> EX: db.users.find({gender:'male'} , {gender:0}) // find record that have gender male and exclude the gender field from search result
 ==> EX: db.users.find({gender:'male'} , {_id: 0 , gender: 0}) // find record that have gender male and exclude the gender and _id fields from search result
+
+------------------------------------------------- Gaps ---------------------------------------------------------
+
+--- GAP FILL: Full Picture ---
+
+(9) Comparison Operators
+-------------------------
+==> $eq - Equal to (same as default)
+==> $ne - Not equal to
+==> $gt - Greater than
+==> $gte - Greater than or equal
+==> $lt - Less than
+==> $lte - Less than or equal
+
+==> Examples:
+    db.users.find({ age: { $gt: 25 } })
+    db.users.find({ age: { $gte: 25, $lte: 35 } }) // between 25 and 35
+
+(10) Logical Operators
+-----------------------
+==> $and - All conditions must match (often implicit)
+==> $or - At least one condition must match
+==> $not - Inverts the condition
+==> $nor - None of the conditions match
+
+==> Examples:
+    db.users.find({ $or: [{ name: "magdy" }, { age: { $gt: 30 } }] })
+    db.users.find({ age: { $not: { $lt: 18 } } })
+
+(11) Sorting, Limiting, Skipping (Pagination)
+----------------------------------------------
+==> .sort({ field: 1 })  // ascending
+==> .sort({ field: -1 }) // descending
+==> .limit(n)           // limit results
+==> .skip(n)            // skip results
+
+==> Example (pagination):
+    // Page 2, 5 items per page: skip 5, limit 5
+    db.users.find().sort({ createdAt: -1 }).skip(5).limit(5)
+
+(12) Projection Deep Dive
+--------------------------
+==> Include/Exclude rules:
+    • Can include specific fields: { name: 1, age: 1 }
+    • Can exclude specific fields: { password: 0 }
+    • Cannot mix include/exclude except for _id: { name: 1, _id: 0 } is OK
+    • Works with nested fields: { "address.city": 1 }
+
+(13) findOne() vs find() Return Types
+--------------------------------------
+==> find() -> returns a Cursor (can iterate, chain methods)
+==> findOne() -> returns a single document object OR null (no cursor)
+==> This is why findOne() can't use .sort()/.limit() the same way directly

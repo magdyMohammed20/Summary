@@ -35,3 +35,45 @@
 - You write JSON-like documents in `mongosh` or your code
 - The driver converts them to BSON automatically
 - MongoDB stores and queries the data as BSON
+
+------------------------------------------------- Gaps ---------------------------------------------------------
+
+--- GAP FILL: Full Picture ---
+
+(6) Side-by-Side Example
+-------------------------
+==> JSON representation (text):
+    {"name": "Magdy", "age": 25, "createdAt": "2025-10-28T10:00:00Z"}
+
+==> In MongoDB, the same is stored as BSON with native types:
+    {"name": "Magdy", "age": 25, "createdAt": ISODate("2025-10-28T10:00:00Z")}
+
+Notice `ISODate` is a BSON Date type, not just a string.
+
+(7) MongoDB Extended JSON
+--------------------------
+==> When working with REST APIs or exporting, BSON types need JSON-safe representation
+==> Examples:
+    • ObjectId -> {"$oid": "66f..."}
+    • Date -> {"$date": "2025-10-28T10:00:00Z"} or {"$date": {"$numberLong": "..."}}
+    • NumberLong -> {"$numberLong": "123456789"}
+    • Binary -> {"$binary": {"base64": "...", "subType": "00"}}
+
+==> Drivers handle Extended JSON automatically in most cases
+
+(8) Why BSON is Faster to Traverse
+-----------------------------------
+==> Length Prefixes: Each field stores its length, so parser can skip unknown/unneeded fields quickly
+==> Type Information: Know exactly how many bytes to read for each value
+==> Binary Encoding: No need to parse text characters like quotes/commas
+==> Efficient for indexing and scanning large result sets
+
+(9) Serialization Flow
+-----------------------
+==> 1. Application -> JavaScript Object (or native object in your language)
+==> 2. MongoDB Driver -> Serializes to BSON
+==> 3. Network -> Sends BSON to MongoDB Server
+==> 4. MongoDB -> Stores data as BSON on disk
+==> 5. Query -> Server returns BSON
+==> 6. Driver -> Deserializes BSON back to native objects
+==> 7. Application -> Receives objects ready to use

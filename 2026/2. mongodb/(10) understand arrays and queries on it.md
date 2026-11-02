@@ -88,3 +88,62 @@
 (9) get all users which address is "Egypt" and "Cairo" only
 ------------------------------------------------
 ==> db.users.find({address: {$all : ["Egypt" , "Cairo"] }}) // arrangement not necessary
+
+------------------------------------------------- Gaps ---------------------------------------------------------
+
+--- GAP FILL: Full Picture ---
+
+(10) $elemMatch - Match Array Elements by Multiple Conditions
+--------------------------------------------------------------
+==> Problem: {"purchases.brand": "Apple"} matches if ANY purchase has brand Apple, but doesn't ensure same purchase meets other conditions
+==> Solution: $elemMatch requires ALL specified conditions to match the SAME array element
+
+==> Example: Find users who bought Apple AND paid > 500 on the SAME purchase
+    db.users.find({
+      purchases: {
+        $elemMatch: { brand: "Apple", price: { $gt: 500 } }
+      }
+    })
+
+(11) $size - Query by Array Length
+-----------------------------------
+==> Find documents where array has exact number of elements
+
+==> Examples:
+    db.users.find({ purchases: { $size: 0 } }) // users with no purchases
+    db.users.find({ purchases: { $size: 3 } }) // exactly 3 purchases
+
+==> Note: $size only matches exact length. For ranges, use $expr with $size or aggregation
+
+(12) Positional Operator ($) Deep Dive
+---------------------------------------
+==> $ updates only the FIRST matching array element
+
+==> Update first purchase from brand "Apple" to have discount:
+    db.users.updateOne(
+      { "purchases.brand": "Apple" },
+      { $set: { "purchases.$.discount": 10 } }
+    )
+
+==> Update ALL matching elements: use $[] (all positional operator)
+    db.users.updateOne(
+      { name: "name1" },
+      { $set: { "purchases.$[].discount": 5 } }
+    )
+
+==> Update elements matching filter: use $[identifier] with arrayFilters
+    db.users.updateOne(
+      { name: "name3" },
+      { $set: { "purchases.$[elem].onSale": true } },
+      { arrayFilters: [{ "elem.price": { $gt: 100 } }] }
+    )
+
+(13) $all vs Exact Array Match
+------------------------------
+| Operator/Match | Behavior | Order Matters? | Duplicates? |
+|---|---|---|---|
+| Exact match `{address: ["Egypt", "Cairo"]}` | Must match exactly | Yes | Yes |
+| $all `{address: {$all: ["Egypt", "Cairo"]}}` | Must contain ALL elements | No | No effect on presence |
+| $in `{address: {$in: ["Cairo"]}}` | At least one element matches any in list | N/A | N/A |
+
+==> $all is great for "must have all of these tags/values" regardless of order

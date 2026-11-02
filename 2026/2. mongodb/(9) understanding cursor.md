@@ -37,3 +37,45 @@
             print('user name' , user.name)
         }
     )
+
+------------------------------------------------- Gaps ---------------------------------------------------------
+
+--- GAP FILL: Full Picture ---
+
+(9) Cursor Methods
+-------------------
+==> hasNext() - Returns true if there are more documents
+==> next() - Returns next document, advances cursor
+==> toArray() - Fetches all remaining documents as array
+==> forEach() - Iterates over all documents
+==> batchSize() - Set number of documents per batch
+==> count() - Count documents (deprecated in favor of countDocuments in some contexts)
+==> close() - Close cursor manually
+
+==> Manual iteration example:
+    const cursor = db.users.find({ age: { $gt: 20 } })
+    while (cursor.hasNext()) {
+      printjson(cursor.next())
+    }
+
+(10) Controlling Batch Size
+----------------------------
+==> Server batch size can be controlled with `.batchSize(n)`
+==> Affects network round trips
+
+==> Example:
+    db.users.find().batchSize(100) // fetch 100 docs per batch from server
+
+(11) Cursor Lifecycle & Gotchas
+-------------------------------
+==> Cursors are lazy - data fetched only when iterated
+==> Cursors timeout on server after inactivity (especially in long-running processes)
+==> If you don't iterate/consume, resources stay allocated
+==> In drivers, always consume or close cursors
+==> Large result sets are better handled by pagination, not loading everything
+
+(12) Important Note About 'it'
+------------------------------
+==> `it` is a mongosh-specific helper only
+==> It does NOT exist in Node.js, Python, or other MongoDB drivers
+==> In application code, you MUST use cursor methods like `.toArray()`, `.forEach()`, or async iteration
